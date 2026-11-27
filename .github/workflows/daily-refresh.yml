@@ -1,6 +1,11 @@
-name: 每日自动刷新国家队ETF报表
+name: 刷新国家队 ETF 报表并发布 GitHub Pages
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '*.html'
+      - '.github/workflows/daily-refresh.yml'
   schedule:
     # 每日固定刷新时刻(北京时间): 早盘加密 07:45~09:30 每15分钟一趟(覆盖"次日发布"), 下午 16:00, 晚间 23:00 兜底
     # 数据未推进时 refresh.py 会沿用旧时间戳使输出字节不变, 工作流跳过提交(不产生冗余提交); 数据滞后时脚本会等待重试抓取
@@ -16,19 +21,33 @@ on:
     - cron: "0 8 * * *"      # 16:00 北京 每天
     - cron: "0 15 * * *"     # 23:00 北京 每天
   workflow_dispatch:
+    inputs:
+      publish_only:
+        description: 仅发布现有报表
+        type: boolean
+        default: false
+
+concurrency:
+  group: etf-report-pages
+  cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   refresh:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.publish_only))
+    permissions:
+      contents: write
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
+        with:
+          ref: main
 
       # 份额历史缓存已纳入仓库(_etf_shares_cache.json), checkout即得完整5年基线;
       # refresh.py 每次增量拉取并写回, 下方提交阶段将更新后的缓存一并提交回推, 云端自持不依赖本地/actions-cache
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
 
@@ -61,3 +80,32 @@ jobs:
             git commit -m "chore: 每日自动刷新国家队ETF净买卖报表 ($(date +%F\ %T) 北京+8)"
             git push
           fi
+
+  deploy:
+    needs: refresh
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && (needs.refresh.result == 'success' || needs.refresh.result == 'skipped') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: 检出 main 上最新的报表
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/configure-pages@v6
+      - name: 准备静态报表
+        run: |
+          mkdir -p _site
+          cp -- *.html _site/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+      - name: 发布到 GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
