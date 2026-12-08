@@ -16,12 +16,12 @@
 - 数据来源：上交所/深交所每日 ETF 份额 + 基金单位净值；中证全指 K 线来自行情接口
 
 ## 每日自动更新
-- **生产服务器**：`deploy/etf-reports.timer` 在北京时间周一至周五 17:05、23:05 运行，并于周一至周六 10:35 补拉次日公布的数据。任务生成核心篮子和全市场宽基两张报表，校验数据日后提交到 `main`，由 GitHub Pages 从该分支发布。
-- **运维**：`sudo systemctl start etf-reports.service` 可手动补跑。用 `journalctl -u etf-reports.service` 查看抓取、报表日期及推送结果。
+- **GitHub Actions**：使用 GitHub 托管的运行器，在北京时间周一至周五 17:05、23:05 刷新，周一至周六 08:35、10:35 补拉次日披露的数据。工作流生成核心篮子和全市场宽基两张报表，提交更新并发布到 GitHub Pages。
+- **手动运行**：在 Actions 页面选择「刷新国家队 ETF 报表并发布 GitHub Pages」，点击「Run workflow」。勾选「仅发布现有报表」可直接发布仓库中的版本。
 - **本地**：运行 `python refresh.py` 和 `python refresh_broad.py` 生成两张报表。
 
 ## 发布为网页
-1. 本仓库在 GitHub 开启 **Settings → Pages**，Sources 选 `Deploy from a branch` → 分支 `main` 根目录。
+1. 在 **Settings → Pages** 的 Source 选择 `GitHub Actions`。
 2. 访问 `https://<你的用户名>.github.io/<仓库名>/` 即得在线报表。
 
 ## 免责声明
