@@ -1,0 +1,20 @@
+[Unit]
+Description=Refresh and publish the ETF reports
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=etf-report
+StateDirectory=etf-report
+StateDirectoryMode=0700
+Environment=TZ=Asia/Shanghai
+Environment=PYTHONUTF8=1
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/bin/bash /opt/etf-report/refresh-reports.sh
+TimeoutStartSec=30min
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+NoNewPrivileges=true
+UMask=0077

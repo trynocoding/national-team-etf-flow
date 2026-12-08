@@ -423,7 +423,8 @@ def fill_kline_gaps(dates, arr, cmap, secid, tx_code, label):
     rest = [(i, k) for i, k in miss if not arr[i]]
     if rest:
         try:
-            sdf = ak.stock_zh_index_daily(symbol=tx_code)
+            sina_daily = getattr(ak, "index_zh_daily_sina", None) or ak.stock_zh_index_daily
+            sdf = sina_daily(symbol=tx_code)
             smap = {}
             for _, rw in sdf.iterrows():
                 kk = str(rw["date"])[:10].replace("-", "")

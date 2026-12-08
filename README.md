@@ -16,9 +16,9 @@
 - 数据来源：上交所/深交所每日 ETF 份额 + 基金单位净值；中证全指 K 线来自行情接口
 
 ## 每日自动更新
-- **GitHub Actions**：`.github/workflows/daily-refresh.yml` 每个工作日 20:00（北京时间）自动运行
-  `refresh.py` 抓取数据、重算并提交最新 `index.html`。也可在 Actions 页手动 "Run workflow"。
-- **本地**：`python refresh.py` 一键刷新（约需几分钟）。
+- **生产服务器**：`deploy/etf-reports.timer` 在北京时间周一至周五 17:05、23:05 运行，并于周一至周六 10:35 补拉次日公布的数据。任务生成核心篮子和全市场宽基两张报表，校验数据日后提交到 `main`，由 GitHub Pages 从该分支发布。
+- **运维**：`sudo systemctl start etf-reports.service` 可手动补跑。用 `journalctl -u etf-reports.service` 查看抓取、报表日期及推送结果。
+- **本地**：运行 `python refresh.py` 和 `python refresh_broad.py` 生成两张报表。
 
 ## 发布为网页
 1. 本仓库在 GitHub 开启 **Settings → Pages**，Sources 选 `Deploy from a branch` → 分支 `main` 根目录。
